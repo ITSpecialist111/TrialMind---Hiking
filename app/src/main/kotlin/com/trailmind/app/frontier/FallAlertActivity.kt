@@ -12,6 +12,7 @@ import android.widget.TextView
 import com.trailmind.app.Async
 import com.trailmind.app.R
 import com.trailmind.app.TrailMindApp
+import com.trailmind.app.ui.NightVision
 import com.trailmind.app.ui.Ui
 import com.trailmind.app.ui.clockTime
 import com.trailmind.app.ui.toast
@@ -162,6 +163,8 @@ class FallAlertActivity : Activity() {
             insets
         }
         setContentView(root)
+        // The same final red-only pass as the main screen, so the alarm doesn't undo the hiker's dark adaptation.
+        NightVision.apply(root, p.red)
         updateCountdown()
     }
 

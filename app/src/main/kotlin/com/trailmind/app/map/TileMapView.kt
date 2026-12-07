@@ -151,6 +151,8 @@ class TileMapView(context: Context) : View(context) {
     /** Trip-group members, drawn above waypoints and below your own position. */
     var hikers: List<HikerMarker> = emptyList()
         set(v) { field = v; invalidate() }
+    var radioHikers: List<HikerMarker> = emptyList()
+        set(v) { field = v; invalidate() }
     /** Where the base map is on the phone, tinted and outlined under the route. */
     var offlineAreas: List<TileFootprint> = emptyList()
         set(v) { field = v; bngFootprintVertices.keys.retainAll(v.toSet()); invalidate() }
@@ -531,8 +533,11 @@ class TileMapView(context: Context) : View(context) {
         sourceHint = null
         canvas.save()
         canvas.rotate(-bearing, x, h / 2)
+        val redTiles = if (TrailMindApp.instance.prefs.redNightMode)
+            canvas.saveLayer(null, com.trailmind.app.ui.NightVision.paint(invert = true)) else null
         drawTiles(canvas, w, h)
         drawHistoric(canvas, w, h)
+        if (redTiles != null) canvas.restoreToCount(redTiles)
         drawOfflineAreas(canvas, w, h)
         drawLidar(canvas, w, h)
         drawSteepGround(canvas, w, h)
@@ -1106,9 +1111,9 @@ class TileMapView(context: Context) : View(context) {
     }
 
     private fun drawHikers(canvas: Canvas, w: Float, h: Float) {
-        if (hikers.isEmpty()) return
+        if (hikers.isEmpty() && radioHikers.isEmpty()) return
         val r = 11 * density
-        for (m in hikers) {
+        for (m in hikers + radioHikers) {
             place(m.position, w, h)
             val x = px
             val y = py

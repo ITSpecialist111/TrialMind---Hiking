@@ -56,7 +56,6 @@ class ExportProvider : ContentProvider() {
     override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
 
     companion object {
-        const val AUTHORITY = "com.trailmind.app.exports"
         const val GPX_MIME = "application/gpx+xml"
         const val CSV_MIME = "text/csv"
 
@@ -67,7 +66,8 @@ class ExportProvider : ContentProvider() {
             val safe = fileName.replace(Regex("[^A-Za-z0-9._-]+"), "_").take(80).ifBlank { "export.gpx" }
             val f = File(dir(ctx), safe)
             f.writeText(content, Charsets.UTF_8)
-            return Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(safe).build()
+            // Matches android:authorities="${applicationId}.exports" in the manifest.
+            return Uri.Builder().scheme("content").authority("${ctx.packageName}.exports").appendPath(safe).build()
         }
     }
 }

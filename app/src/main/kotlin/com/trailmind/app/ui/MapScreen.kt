@@ -131,11 +131,13 @@ class MapScreen(private val host: MainActivity) : TileMapView.Listener {
         contentDescription = "Show the trip group on the map"
     }
     private val onGroup: () -> Unit = { updateHikers() }
+    private val onRadio: () -> Unit = { updateRadioHikers() }
 
     private val ticker = object : Runnable {
         override fun run() {
             if (TrackingState.status == TrackingState.Status.RECORDING) updateRecordStats()
             updateHeading()
+            updateRadioHikers()
             Async.main.postDelayed(this, 1000)
         }
     }
@@ -173,6 +175,9 @@ class MapScreen(private val host: MainActivity) : TileMapView.Listener {
         statusRow.addView(gpsChip)
         statusRow.addView(groupChip)
         statusRow.addView(layerChip)
+        statusRow.addView(ui.chip("Comms", glass = true) { host.push(CommsPage(host)) })
+        statusRow.addView(ui.chip("3D terrain", glass = true) { host.push(TerrainPage(host)) })
+        statusRow.addView(ui.chip("Night", glass = true) { host.setRedNightMode(!app.prefs.redNightMode) })
         statusRow.addView(trackChip)
         statusRow.addView(oldMapChip)
         statusRow.addView(revealChip)
@@ -217,6 +222,7 @@ class MapScreen(private val host: MainActivity) : TileMapView.Listener {
         app.planner.addListener(onPlan)
         host.addHeadingListener(onHeading)
         app.group.addListener(onGroup)
+        app.meshRadio.addListener(onRadio)
         app.location.latest?.let(onFix)
         applySource()
         updateNav(); updateTarget(); updateTracking(); updateRecover(); updateHikers()
@@ -235,6 +241,7 @@ class MapScreen(private val host: MainActivity) : TileMapView.Listener {
         app.planner.removeListener(onPlan)
         host.removeHeadingListener(onHeading)
         app.group.removeListener(onGroup)
+        app.meshRadio.removeListener(onRadio)
         Async.main.removeCallbacks(ticker)
         headingAnimation?.cancel()
         headingAnimation = null
@@ -735,6 +742,21 @@ class MapScreen(private val host: MainActivity) : TileMapView.Listener {
         val chip = sharing.summary() ?: "Group"
         if (groupChip.text.toString() != chip) groupChip.text = chip
         groupChip.visibility = View.VISIBLE
+    }
+
+    private fun updateRadioHikers() {
+        val radio = app.meshRadio
+        mapView.radioHikers = if (radio.simulated || !radio.ready) emptyList() else radio.nodes.values.mapNotNull { node ->
+            val at = node.position ?: return@mapNotNull null
+            val ageS = node.positionTimeS?.let { System.currentTimeMillis() / 1000 - it }
+            val age = when {
+                ageS == null || ageS < 0 || ageS > 900 -> HikerMarker.Age.LAST_SEEN
+                ageS > 120 -> HikerMarker.Age.STALE
+                else -> HikerMarker.Age.FRESH
+            }
+            val label = "LoRa ${node.name} | ${if (ageS == null || ageS < 0) "age unknown" else groupAge(ageS)}"
+            HikerMarker(node.id.toInt(), at, "R", label, p.primary, age, relayed = false, help = false)
+        }
     }
 
     /** Fits everyone in the group seen in the last 15 minutes, and you, on the map. */

@@ -566,8 +566,8 @@ class AssistantPage(host: MainActivity, private val presetRouteId: Long? = null)
                 cal.set(y, m, day, h, min, 0)
                 startMs = cal.timeInMillis
                 refresh()
-            }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(host)).show()
-        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
+            }, cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(host)).also(ui::applyDialogTheme).show()
+        }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).also(ui::applyDialogTheme).show()
     }
 
     private fun nextQuarterHour(): Long {
@@ -885,6 +885,8 @@ class SettingsPage(host: MainActivity) : Page(host) {
 
         addView(ui.card(spacing = 6) {
             addView(ui.text("Appearance", Ui.T.TITLE))
+            addView(ui.switch("Red / black night mode", prefs.redNightMode) { host.setRedNightMode(it) })
+            addView(ui.text("Reduces coloured light in TrailMind, including maps. System prompts, keyboard and other apps may remain bright. Set screen brightness yourself; this is not a night-vision safety guarantee.", Ui.T.CAPTION))
             addView(ui.help("Menu transparency", "On unfolded phones and wide windows, the rounded menu floats over the map. Text and controls stay opaque. Choose 100% opacity for maximum contrast."))
             val label = ui.text("Menu opacity: ${prefs.menuOpacityPercent}%", Ui.T.LABEL)
             addView(label)

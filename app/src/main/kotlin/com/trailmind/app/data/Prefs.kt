@@ -47,6 +47,10 @@ class Prefs(context: Context) {
         get() = sp.getInt("menu_opacity", 92).coerceIn(70, 100)
         set(v) { require(v in 70..100); sp.edit().putInt("menu_opacity", v).apply() }
 
+    var redNightMode: Boolean
+        get() = sp.getBoolean("red_night_mode", false)
+        set(v) = sp.edit().putBoolean("red_night_mode", v).apply()
+
     var what3wordsKey: String
         get() = sp.getString("what3words_key", "") ?: ""
         set(v) = sp.edit().putString("what3words_key", v.trim()).apply()

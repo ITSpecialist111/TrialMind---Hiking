@@ -6,6 +6,24 @@ TrailMind is a personal, offline-first Android hiking app for the UK. It shows *
 
 ## Status
 
+### Field navigation and communications preview (Android)
+
+- **3D terrain & routes:** open **3D terrain** on the map or **View route in 3D** on a route.
+  Real cached/downloaded terrain heights, rotation, tilt and zoom; use **Expand 3D view** for full-screen
+  terrain. Missing heights remain holes.
+  This is a bounded terrain preview, not NOCTVRN's proprietary building/tree renderer.
+- **Red / black night mode:** toggle **Night** on the map or use **Settings > Appearance**.
+  The choice persists; system prompts and keyboards can still be bright.
+- **Field communications:** opt-in encrypted LAN/hotspot PTT and chat with explicit peers,
+  selectable Android audio devices and bounded memory-only replay. No internet relay,
+  Wi-Fi Direct, Wi-Fi triangulation or voice over LoRa is claimed.
+- **LoRa / Meshtastic:** experimental native Bluetooth/TCP text and position client, honest
+  key/acknowledgment states and an isolated no-hardware protocol simulation.
+  Physical headset, two-phone audio and radio testing are still required.
+
+See the [reference review, setup, validation and explicit parity limits](docs/field-navigation-comms.md).
+These additions are not yet ported to the iPhone or watch apps.
+
 ### October design and location update
 
 - **Inner-screen unfolding menu:** swipe left across the open menu to fold it away; swipe right from the
@@ -52,6 +70,8 @@ adb -s emulator-5580 shell am instrument -w com.trailmind.app.test/com.trailmind
 
 The runner uses a dedicated `redesign-tests-` database/preferences namespace, never the user's library.
 It prints `PASS:` on success or `FAIL:` with a stack trace; check that output rather than adb's exit code.
+On a phone that already has TrailMind from Google Play, use the side-by-side build in
+[field-navigation-comms.md](docs/field-navigation-comms.md#testing-on-a-phone-that-has-the-google-play-app) instead.
 Live what3words account access and outdoor sensor behaviour require separate API-key/device testing.
 
 This is a working MVP foundation, not a finished product. Every feature below is implemented against real APIs. Where a feature depends on a third party, the limits are stated honestly, both here and in the app.
@@ -294,7 +314,11 @@ Items 1–3 come first. They are small and can be tested with one phone and one 
 1. **Group finder: done as trip groups** (see *Trip groups next*). Encrypted heartbeats in long-range Bluetooth LE adverts (LE Coded PHY), relayed by the existing three-hop routing, show group members on the map without signal. Close in, Android 16's `RangingManager` gives the distance by UWB (done, see *Finding a member (UWB)*); direction needs phones that report angles, and Wi-Fi Aware RTT isn't used yet. It uses the framework's Bluetooth and Wi-Fi Aware APIs, not Nearby Connections, which needs Google Play services. A shared group code stops strangers reading or tracking the adverts. The Fold7 has LE Coded PHY, Wi-Fi Aware and UWB, but not Bluetooth 6.0 Channel Sounding (it has Bluetooth 5.4). UWB was tested with a Galaxy S24 Ultra; Bluetooth range still needs the two-phone field test.
 2. **Satellite check-ins without a server:** on O2 Satellite or without signal, text the emergency contact a grid reference every few hours, with a daily cap and a link to a static web page. The group data travels in the link after `#`, which browsers never send to a server, and the page decodes it on the contact's phone. A bit-packed record of about 8 bytes, with positions relative to the sender, fits all eight hikers in one text. Today's protobuf codec fits about five in 256 bytes. Testing needs an O2 SIM with the satellite bolt-on, and Google Play may not accept `SEND_SMS` for routine check-ins.
 3. **O2 Satellite data:** [O2 Satellite](https://news.virginmediao2.co.uk/virgin-media-o2-becomes-the-first-uk-mobile-network-to-switch-on-direct-to-device-satellite-connectivity-with-the-launch-of-o2-satellite/) has carried texts and data for listed apps since 26 February 2026, over Starlink Direct to Cell, as a £3-a-month bolt-on. AllTrails, Google Maps and WhatsApp were among the launch apps, and O2's help page has a section for app developers. Getting TrailMind listed would let its existing satellite data path send check-ins and fetch the mountain forecast beyond phone signal. VodafoneThree has Ofcom approval and customer trials for a satellite service with AST SpaceMobile, so Three-network SIMs such as SMARTY may follow.
-4. **Meshtastic bridge:** send your position and short texts through your own [Meshtastic](https://meshtastic.org) LoRa radio, which relays over kilometres of hillside, far beyond Bluetooth, and show other group members' radios on the map. TrailMind would talk to the radio through Meshtastic's documented Bluetooth client API (one GATT service with *ToRadio*, *FromRadio* and *FromNum*), with no Play services or server. Meshtastic's protobuf definitions are GPL-3.0, so check how that affects TrailMind before shipping.
+4. **Meshtastic field validation:** an experimental native Bluetooth/TCP position/text client and
+   isolated simulator are now implemented; see [field communications](docs/field-navigation-comms.md).
+   Validate pairing, interoperability, channel privacy and actual hillside range with two radios.
+   The independent wire-format subset does not bundle Meshtastic schemas/generated code;
+   review distribution and trademark/licensing requirements before shipping.
 5. **Not planned from the Frontier spec:**
    - A cloud backend, and rescue dispatch through it. It would break the no-server privacy promise and hold group members' locations, and UK rescue is reached through 999, which TrailMind already prefills.
    - AR satellite aiming. Starlink direct-to-cell hands over between hundreds of low satellites, so open sky is what matters (see *Real horizon from terrain*). ARCore also needs Play services.

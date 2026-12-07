@@ -5,12 +5,42 @@ import com.trailmind.core.geo.TileKey
 import com.trailmind.core.geo.TrackPoint
 import com.trailmind.core.geo.WebMercator
 import com.trailmind.core.map.Terrain
+import com.trailmind.core.map.TerrainScene
 import kotlin.math.tan
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.assertFailsWith
 
 class TerrainTest {
+    @Test fun perspectiveUsesRealElevationAndMetricCoordinates() {
+        val scene = TerrainScene.load(LatLon(51.8, -2.6), 4000.0, 3) { if (it.lon < -2.6) 100.0 else 300.0 }
+        assertEquals(9, scene.available)
+        val (east, north) = scene.local(scene.point(0, 2))
+        assertEquals(2000.0, east, 0.001)
+        assertEquals(2000.0, north, 0.001)
+        val low = scene.project(0.0, 0.0, 100.0, 0.0, 45.0, 1.0)!!
+        val high = scene.project(0.0, 0.0, 500.0, 0.0, 45.0, 1.0)!!
+        assertTrue(high.y < low.y)
+        assertTrue(high.depth < low.depth)
+        assertTrue(scene.project(100.0, 0.0, 100.0, 0.0, 45.0, 1.0)!!.x > 0)
+    }
+
+    @Test fun missingDemIsAHoleAndNeverZeroElevation() {
+        val scene = TerrainScene.load(LatLon(51.0, -2.0), 2000.0, 3) { null }
+        assertEquals(0, scene.available)
+        assertNull(scene.height(scene.centre))
+        assertNull(scene.height(LatLon(52.0, -2.0)))
+        assertFailsWith<IllegalArgumentException> { TerrainScene.load(LatLon(89.0, 0.0), 2000.0) { 0.0 } }
+    }
+
+    @Test fun terrainCoordinatesWrapAtDateLineAndInterpolateAtCentre() {
+        val scene = TerrainScene.load(LatLon(0.0, 179.999), 4000.0, 3) { 120.0 }
+        assertTrue(scene.point(1, 2).lon < 0)
+        assertEquals(2000.0, scene.local(scene.point(1, 2)).first, .001)
+        assertEquals(120.0, scene.height(scene.centre))
+    }
     @Test fun decodesTerrariumRgb() {
         assertEquals(0f, Terrain.decodeTerrarium(128, 0, 0))
         assertEquals(123.5f, Terrain.decodeTerrarium(128, 123, 128))

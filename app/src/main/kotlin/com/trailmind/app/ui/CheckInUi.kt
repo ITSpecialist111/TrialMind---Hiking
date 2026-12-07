@@ -26,7 +26,8 @@ internal fun pickCheckIn(host: MainActivity, route: String, planningMinutes: Dou
             onChange()
         } else {
             val calendar = Calendar.getInstance().apply { timeInMillis = suggested }
-            TimePickerDialog(host, { _, hour, minute ->
+            val theme = if (host.ui.p.night) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
+            TimePickerDialog(host, theme, { _, hour, minute ->
                 calendar.set(Calendar.HOUR_OF_DAY, hour)
                 calendar.set(Calendar.MINUTE, minute)
                 calendar.set(Calendar.SECOND, 0)
@@ -36,7 +37,8 @@ internal fun pickCheckIn(host: MainActivity, route: String, planningMinutes: Dou
                 host.requestNotificationPermissionIfNeeded()
                 showCheckInStatus(host)
                 onChange()
-            }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(host)).show()
+            }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), android.text.format.DateFormat.is24HourFormat(host))
+                .also(host.ui::applyDialogTheme).show()
         }
     }.show()
 }

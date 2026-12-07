@@ -48,13 +48,14 @@ class RedesignInstrumentation : Instrumentation() {
             unfoldingMenu()
             narrowRouteCard()
             adaptiveMenuActions()
+            FieldFeatureSmoke.run(this, isolated)
             try {
                 What3words.search("///filled.count.soap", "", OsNames.Request())
                 error("Missing what3words key must fail explicitly")
             } catch (expected: java.io.IOException) {
                 check(expected.message?.contains("API key") == true)
             }
-            result.putString("stream", "PASS: bulk deletion/cascades, protected unfinished hikes, opacity persistence, retired maps, camera origin/rotation/zoom, what3words validation, unfolding menu gestures, narrow route-card layout, adaptive menu actions/choices\n")
+            result.putString("stream", "PASS: bulk deletion/cascades, protected unfinished hikes, opacity persistence, retired maps, camera origin/rotation/zoom, what3words validation, unfolding menu gestures, narrow route-card layout, adaptive menu actions/choices, red-mode persistence/pixels, 3D terrain rendering, real TCP radio handshake/text/ack, isolated radio simulation/cleanup\n")
             finish(Activity.RESULT_OK, result)
         } catch (error: Throwable) {
             android.util.Log.e("RedesignTests", "Regression failure", error)

@@ -64,9 +64,12 @@ mkdir -p "$OUT/gen" "$OUT/rclasses" "$OUT/classes" "$OUT/dex"
 
 echo "[1/6] Resources (aapt2)"
 # AGP injects the package from `namespace`; do the same for aapt2, whatever namespaces the <manifest> tag declares.
+# It also fills the manifest placeholders (app/build.gradle.kts) with the normal, not side-by-side, values.
 sed -e "s|<manifest\([[:space:]>]\)|<manifest package=\"$PACKAGE\"\1|" -e "s|<manifest\$|<manifest package=\"$PACKAGE\"|" \
+  -e "s|\\\${applicationId}|$PACKAGE|g" -e "s|\\\${appLabel}|TrailMind|g" \
   "$ROOT/app/src/main/AndroidManifest.xml" > "$OUT/AndroidManifest.xml"
 grep -q "package=\"$PACKAGE\"" "$OUT/AndroidManifest.xml" || { echo "Could not add package=\"$PACKAGE\" to the manifest"; exit 1; }
+if grep -n '\${' "$OUT/AndroidManifest.xml"; then echo "Unfilled manifest placeholder above"; exit 1; fi
 "$BT/aapt2" compile --dir "$ROOT/app/src/main/res" -o "$OUT/res.zip"
 "$BT/aapt2" link -I "$ANDROID_JAR" --manifest "$OUT/AndroidManifest.xml" \
   --min-sdk-version $MIN_SDK --target-sdk-version $TARGET_SDK \
