@@ -34,9 +34,9 @@ import android.widget.TextView
 import android.widget.Toast
 
 /** Colour palette, resolved for day/night. */
-class Palette(val night: Boolean) {
-    val bg = if (night) 0xFF0C110F.toInt() else 0xFFEFF3EE.toInt()
-    val surface = if (night) 0xFF161D19.toInt() else 0xFFFFFFFF.toInt()
+class Palette(val night: Boolean, val red: Boolean = false) {
+    val bg = if (red) Color.BLACK else if (night) 0xFF0C110F.toInt() else 0xFFEFF3EE.toInt()
+    val surface = if (red) Color.BLACK else if (night) 0xFF161D19.toInt() else 0xFFFFFFFF.toInt()
     val surfaceVariant = if (night) 0xFF222C27.toInt() else 0xFFE3EAE4.toInt()
     val onSurface = if (night) 0xFFE6ECE8.toInt() else 0xFF17201B.toInt()
     val muted = if (night) 0xFFA3B1A9.toInt() else 0xFF5B6A61.toInt()
@@ -62,9 +62,11 @@ class Palette(val night: Boolean) {
     val onNavSelected = 0xFF0B2E21.toInt()
 
     companion object {
-        fun of(ctx: Context) = Palette(
-            (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES,
-        )
+        fun of(ctx: Context): Palette {
+            val red = com.trailmind.app.data.Prefs(ctx).redNightMode
+            return Palette(red || (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES, red)
+        }
     }
 }
 
@@ -448,10 +450,16 @@ class Ui(val ctx: Context) {
         }
     }
 
-    fun dialog(): AlertDialog.Builder = AlertDialog.Builder(
-        ctx,
-        if (p.night) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert,
-    )
+    fun dialog(): AlertDialog.Builder = object : AlertDialog.Builder(ctx,
+        if (p.night) android.R.style.Theme_DeviceDefault_Dialog_Alert else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert) {
+        override fun create(): AlertDialog = super.create().also { dialog ->
+            applyDialogTheme(dialog)
+        }
+    }
+
+    fun applyDialogTheme(dialog: android.app.Dialog) {
+        if (p.red) dialog.window?.decorView?.let { NightVision.apply(it, true) }
+    }
 
     fun confirm(title: String, message: String, ok: String, danger: Boolean = false, onOk: () -> Unit) {
         dialog().setTitle(title).setMessage(message)

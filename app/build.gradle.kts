@@ -8,6 +8,10 @@ val uploadStoreFile = providers.gradleProperty("trailmind.upload.storeFile").orN
 fun uploadProperty(name: String): String = providers.gradleProperty("trailmind.upload.$name").orNull
     ?: throw GradleException("trailmind.upload.storeFile is set, so trailmind.upload.$name is needed too.")
 
+// -Ptrailmind.sideBySide=true gives the debug build its own app ID and name, so it installs next to the Google Play
+// app on a phone instead of replacing it (and deleting its hikes).
+val sideBySide = providers.gradleProperty("trailmind.sideBySide").orNull == "true"
+
 android {
     namespace = "com.trailmind.app"
     compileSdk = 36
@@ -19,6 +23,7 @@ android {
         testInstrumentationRunner = "com.trailmind.app.RedesignInstrumentation"
         versionCode = providers.gradleProperty("trailmind.versionCode").get().toInt()
         versionName = providers.gradleProperty("trailmind.versionName").get()
+        manifestPlaceholders["appLabel"] = "TrailMind"
     }
 
     signingConfigs {
@@ -31,6 +36,12 @@ android {
     }
 
     buildTypes {
+        getByName("debug") {
+            if (sideBySide) {
+                applicationIdSuffix = ".fieldtest"
+                manifestPlaceholders["appLabel"] = "TrailMind Test"
+            }
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

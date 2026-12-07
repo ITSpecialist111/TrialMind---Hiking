@@ -24,6 +24,8 @@ import com.trailmind.app.ui.Notifications
 import com.trailmind.app.watch.WatchLink
 
 class TrailMindApp : Application() {
+    val meshRadio by lazy { com.trailmind.app.comms.MeshRadio(this) }
+    val comms by lazy { com.trailmind.app.comms.FieldComms(this) }
     val planner by lazy { RoutePlanner(db, tiles::networkAllowed) }
     /** The installed version, from trailmind.versionName in gradle.properties. */
     val versionName: String by lazy {

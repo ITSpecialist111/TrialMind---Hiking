@@ -12,7 +12,7 @@ Keep it in step with the Data safety answers in google-play.md whenever the app'
 
 # TrailMind privacy policy
 
-*Effective 24 October 2026*
+*Effective 7 December 2026*
 
 TrailMind is a hiking app for Android phones and Wear OS watches, published by Byzantium Systems ("we"). This
 policy explains what TrailMind does with your information. In short: TrailMind has no accounts, no ads, no
@@ -89,6 +89,33 @@ Anyone with the code can see the group while their phone is in Bluetooth range, 
 party; to remove someone, start a new group. If you send the code by text message, your mobile network could see
 it. You can stop sharing your position at any time on the Safety page.
 
+## Optional field communications and Meshtastic preview
+
+If you explicitly connect LAN peers, voice and chat go directly to the local IPv4
+addresses you entered, encrypted using a separate key derived from the trip-group
+code. There is no TrailMind relay. Anyone holding that code can read or impersonate
+a group peer; it is not individual identity authentication. The microphone is opened
+only while you hold push-to-talk on screen, never in the background. An explicitly
+enabled foreground audio session permits listening outside the app and has a
+Disconnect notification action.
+
+Received audio may be retained in memory for replay, bounded by ten minutes, forty
+clips and eight MiB. Your own microphone audio is not added to replay. Session chat,
+replay and peer state are cleared on disconnect or leaving/changing the trip group;
+they are not written to a server or app database.
+
+Connecting your own Meshtastic radio reads its configuration and received messages.
+Text or a current GPS position is broadcast only after you confirm the selected
+channel. Everyone with that channel's key may read it; public/default keys are not
+private, and radio gateways may forward messages. The optional local TCP API is
+unencrypted between phone and radio and can expose radio configuration, so use only
+a trusted LAN. Radio connections and session data are closed/cleared when TrailMind
+is no longer visible. Simulation uses in-memory fabricated protocol responses and
+does not transmit over RF or share your GPS. No automatic SOS forwarding is added.
+
+The 3D terrain preview uses the existing Mapzen terrain service/cache described above.
+Loading missing terrain is explicit and honours offline-only mode.
+
 ## Texts to your emergency contact
 
 TrailMind can text your location (grid reference, coordinates or a map link, the time, battery level and a recent
@@ -126,7 +153,10 @@ ones you refuse.
   notification shows that TrailMind is using location.
 - **Notifications, alarms & reminders, full-screen alerts:** check-in reminders, off-route alerts, the fall alarm,
   and alerts when someone in your trip group needs help.
-- **Nearby devices (Bluetooth):** the link to your own paired watch, and trip groups.
+- **Nearby devices (Bluetooth):** the link to your own paired watch, trip groups, and optional communication
+  headsets or your Meshtastic radio.
+- **Microphone:** only when you enable an audio session; capture happens while you hold push-to-talk on
+  screen, not while listening or in the background. Communication audio settings select your phone or connected headset.
 - **SMS (send only):** only if you turn on automatic SOS texts. TrailMind cannot read your messages.
 - **Motion sensors:** detecting a possible fall while you record a hike, on the phone only.
 

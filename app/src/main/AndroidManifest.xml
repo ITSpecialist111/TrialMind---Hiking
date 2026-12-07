@@ -3,6 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -30,6 +33,7 @@
     <uses-permission android:name="android.permission.RANGING" />
 
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.uwb" android:required="false" />
@@ -58,13 +62,13 @@
         android:fullBackupContent="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="TrailMind"
+        android:label="${appLabel}"
         android:supportsRtl="true"
         android:resizeableActivity="true"
         android:theme="@style/Theme.TrailMind">
 
         <!-- TrailMind keeps to texts and small requests on satellite links (maps, terrain and route search wait for normal signal). -->
-        <meta-data android:name="android.telephony.PROPERTY_SATELLITE_DATA_OPTIMIZED" android:value="com.trailmind.app" />
+        <meta-data android:name="android.telephony.PROPERTY_SATELLITE_DATA_OPTIMIZED" android:value="${applicationId}" />
 
         <activity
             android:name=".ui.MainActivity"
@@ -115,6 +119,11 @@
             android:exported="false"
             android:foregroundServiceType="location|connectedDevice" />
 
+        <!-- Playback only: the microphone opens solely for on-screen PTT, which stops when the activity pauses.
+             Headset-button or locked-screen PTT would need the microphone type and its Play declaration. -->
+        <service android:name=".comms.CommsService" android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <receiver android:name=".location.CheckInReceiver" android:exported="false" />
         <receiver android:name=".location.CheckInEarlyBootReceiver" android:exported="false"
             android:directBootAware="true" android:process=":boot">
@@ -151,7 +160,7 @@
             android:name=".frontier.FallAlertActivity"
             android:exported="false"
             android:launchMode="singleTask"
-            android:taskAffinity="com.trailmind.app.fall"
+            android:taskAffinity="${applicationId}.fall"
             android:excludeFromRecents="true"
             android:showWhenLocked="true"
             android:turnScreenOn="true"
@@ -172,7 +181,7 @@
 
         <provider
             android:name=".share.ExportProvider"
-            android:authorities="com.trailmind.app.exports"
+            android:authorities="${applicationId}.exports"
             android:exported="false"
             android:grantUriPermissions="true" />
     </application>

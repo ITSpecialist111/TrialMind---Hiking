@@ -288,6 +288,10 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Gradle build failed.' }
     }
     $apk = Join-Path $Root 'app/build/outputs/apk/debug/app-debug.apk'
+    # A side-by-side build (-Ptrailmind.sideBySide=true) is another package; stop before clearing $Pkg's data.
+    $meta = Join-Path (Split-Path $apk) 'output-metadata.json'
+    $apkPkg = if (Test-Path $meta) { (Get-Content $meta -Raw | ConvertFrom-Json).applicationId }
+    if ($apkPkg -and $apkPkg -ne $Pkg) { throw "$apk is $apkPkg, not $Pkg. Rebuild without -Ptrailmind.sideBySide=true." }
     foreach ($scale in 'window_animation_scale', 'transition_animation_scale', 'animator_duration_scale') { Adb shell settings put global $scale 0 | Out-Null }
     Adb shell input keyevent KEYCODE_WAKEUP | Out-Null
     Adb shell wm dismiss-keyguard | Out-Null

@@ -109,9 +109,11 @@ class MainActivity : Activity() {
 
     private var pendingPermission: (() -> Unit)? = null
     private var pendingBluetooth: (() -> Unit)? = null
+    private var pendingBluetoothDenied: (() -> Unit)? = null
     private var pendingNearby: (() -> Unit)? = null
     private var pendingRanging: (() -> Unit)? = null
     private var pendingSms: (() -> Unit)? = null
+    private var pendingMicrophone: (() -> Unit)? = null
     private var pendingExport: String? = null
     private var backCallback: Any? = null
 
@@ -151,6 +153,11 @@ class MainActivity : Activity() {
         outState.putString("tab", tab.name)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) app.comms.stopTalking()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -168,6 +175,8 @@ class MainActivity : Activity() {
     }
 
     override fun onStop() {
+        app.meshRadio.disconnect("NO RADIO - connection closed while TrailMind is not visible")
+        if (!app.comms.serviceKeepsSession) app.comms.leave()
         app.group.groupHikeHandler = null
         fgLocation.stop()
         map.onStop()
@@ -186,6 +195,7 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        app.comms.stopTalking()
         unfoldingMenu?.finishMotion()
         compass.stop()
         headingDeg = null
@@ -291,6 +301,7 @@ class MainActivity : Activity() {
             wi
         }
         setContentView(root)
+        NightVision.apply(root, app.prefs.redNightMode)
         map.onLayoutChanged(wide)
         applyMapFullScreen(animate = false)
     }
@@ -303,8 +314,15 @@ class MainActivity : Activity() {
                 getSystemService(android.view.inputmethod.InputMethodManager::class.java).hideSoftInputFromWindow(focus.windowToken, 0)
                 focus.clearFocus()
             }
+
         }
         applyMapFullScreen()
+    }
+
+    fun setRedNightMode(enabled: Boolean) {
+        map.saveCamera()
+        app.prefs.redNightMode = enabled
+        recreate()
     }
 
     fun updateMenuAppearance() {
@@ -656,10 +674,15 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Runs [then] once "Nearby devices" (Bluetooth connect) is granted; not needed before Android 12. */
-    fun withBluetoothPermission(then: () -> Unit) {
+    /**
+     * Runs [then] once "Nearby devices" (Bluetooth connect) is granted; not needed before Android 12.
+     * A refusal runs [denied], which by default explains that the watch needs the permission.
+     */
+    fun withBluetoothPermission(denied: () -> Unit = { toast("TrailMind needs the Nearby devices permission to reach your watch.") },
+                                then: () -> Unit) {
         if (app.watch.hasPermission()) { then(); return }
         pendingBluetooth = then
+        pendingBluetoothDenied = denied
         requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), RC_BLUETOOTH)
     }
 
@@ -693,8 +716,21 @@ class MainActivity : Activity() {
         requestPermissions(arrayOf(Manifest.permission.SEND_SMS), RC_SMS)
     }
 
+    fun withMicrophonePermission(then: () -> Unit) {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { then(); return }
+        pendingMicrophone = then
+        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 791)
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 791) {
+            val then = pendingMicrophone
+            pendingMicrophone = null
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) then?.invoke()
+            else toast("Microphone permission denied. Voice transmission stays off.")
+            return
+        }
         if (requestCode == RC_SMS) {
             val then = pendingSms
             pendingSms = null
@@ -729,8 +765,10 @@ class MainActivity : Activity() {
         }
         if (requestCode == RC_BLUETOOTH) {
             val then = pendingBluetooth
+            val denied = pendingBluetoothDenied
             pendingBluetooth = null
-            if (app.watch.hasPermission()) then?.invoke() else toast("TrailMind needs the Nearby devices permission to reach your watch.")
+            pendingBluetoothDenied = null
+            if (app.watch.hasPermission()) then?.invoke() else denied?.invoke()
             app.watch.refresh()
             stack.lastOrNull()?.refresh()
             return

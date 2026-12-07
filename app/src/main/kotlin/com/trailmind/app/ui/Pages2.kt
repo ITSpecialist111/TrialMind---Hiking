@@ -157,6 +157,9 @@ class CompassPage(host: MainActivity) : Page(host) {
 
 class MorePage(host: MainActivity) : Page(host) {
     override fun render(): View = scaffold("More") {
+        addView(ui.listItem("Field communications", "LAN push-to-talk, chat and radio links", R.drawable.ic_share) { host.push(CommsPage(host)) })
+        addView(ui.listItem("LoRa / Meshtastic", "Your own radio, or isolated protocol simulation", R.drawable.ic_share) { host.push(MeshRadioPage(host)) })
+        addView(ui.listItem("3D terrain & route", "Elevation-based view of the current map area", R.drawable.ic_map) { host.push(TerrainPage(host)) })
         addView(ui.listItem("Offline maps", "Maps for use without signal", R.drawable.ic_download, info = "Download licensed OS areas or route corridors, or import MBTiles. Some premium detail expires after 24 hours. OpenStreetMap cannot be bulk downloaded.") { host.push(OfflinePage(host)) })
         addView(ui.listItem("Beacon", "Prepare for your walk", R.drawable.ic_sparkle, info = "A rule-based hike briefing with mountain weather and a prompt you can use with an on-device Gemma model. Weather needs a connection to refresh; saved briefings remain available offline.") { host.push(AssistantPage(host)) })
         addView(ui.listItem("Safety & location", "Your position and emergency tools", R.drawable.ic_sos, info = "Read or share coordinates, grid references and optional what3words. Set a check-in, manage fall alerts or prepare an emergency message. Emergency information remains visible without opening help.") { host.push(SafetyPage(host)) })

@@ -144,6 +144,15 @@ function Wait-Until([scriptblock]$condition, [int]$timeout = 10) {
     $false
 }
 
+# The on-screen keyboard hides buttons below a text field from uiautomator. BACK only when it is up,
+# or BACK would leave the page.
+function Hide-Keyboard([string]$s) {
+    if (((Adb $s shell dumpsys input_method) -join ' ') -match 'mInputShown=true') {
+        Adb $s shell input keyevent KEYCODE_BACK | Out-Null
+        Start-Sleep -Milliseconds 500
+    }
+}
+
 # The value shown under a stat label (labels come first in TrailMind's stat tiles).
 function Get-StatValue([string]$s, [string]$label) {
     $ui = Get-Ui $s
@@ -378,6 +387,10 @@ try {
     $v = $variant.ToLowerInvariant()
     $phoneApk = Join-Path $Root "app/build/outputs/apk/$v/app-$v.apk"
     $watchApk = Join-Path $Root "wear/build/outputs/apk/$v/wear-$v.apk"
+    # A side-by-side build (-Ptrailmind.sideBySide=true) is another package; stop before clearing $Pkg's data.
+    $meta = Join-Path (Split-Path $phoneApk) 'output-metadata.json'
+    $apkPkg = if (Test-Path $meta) { (Get-Content $meta -Raw | ConvertFrom-Json).applicationId }
+    if ($apkPkg -and $apkPkg -ne $Pkg) { throw "$phoneApk is $apkPkg, not $Pkg. Rebuild without -Ptrailmind.sideBySide=true." }
 
     Adb $Phone shell input keyevent KEYCODE_WAKEUP | Out-Null
     Adb $Phone shell wm dismiss-keyguard | Out-Null
@@ -586,6 +599,8 @@ try {
             $field = if ($ui) { @($ui.SelectNodes("//node[@class='android.widget.EditText']")) | Select-Object -First 1 }
             $entered = [bool]$field -and $field.GetAttribute('text') -ceq $OsKey
         }
+        Hide-Keyboard $Phone
+        ScrollTo $Phone '^Save & test$' | Out-Null
         Tap $Phone '^Save & test$' | Out-Null
         Check 'OS key accepted (Settings, Save & test)' (Wait-Ui $Phone 'Key works' 20) $(if (-not $entered) { 'the key field did not read back as typed' })
         $freePlan = Wait-Ui $Phone 'free OS OpenData plan' 1
@@ -682,7 +697,19 @@ try {
         Wait-Ui $Phone '^\d+ tiles . about' 10 | Out-Null
         if (ScrollTo $Phone '^Download$') { Tap $Phone '^Download$' | Out-Null }
         if (Wait-Ui $Phone '^OK$' 5) { Tap $Phone '^OK$' | Out-Null }
-        Check 'Route corridor downloaded for offline use' (ScrollTo $Phone '^Complete$' 20)
+        $packDone = ScrollTo $Phone '^Complete$' 20
+        $corridorNote = ''
+        # The Environment Agency LiDAR service sometimes drops squares; the app marks the pack Partial and offers Resume.
+        # A failed square is not fetched again for 30 seconds (LidarProvider.RETRY_MS), so each Resume waits that out.
+        for ($resume = 1; -not $packDone -and $resume -le 3 -and (ScrollTo $Phone 'LiDAR squares failed' 2); $resume++) {
+            $failedNode = @(Find-Nodes $Phone 'LiDAR squares failed') | Select-Object -First 1
+            if ($failedNode) { $corridorNote += $failedNode.GetAttribute('text') + ' ' }
+            Start-Sleep -Seconds 31
+            if (-not (ScrollTo $Phone '^Resume$' 2) -or -not (Tap $Phone '^Resume$')) { break }
+            $corridorNote += "Resumed ($resume). "
+            $packDone = ScrollTo $Phone '^Complete$' 20
+        }
+        Check 'Route corridor downloaded for offline use' $packDone $corridorNote.Trim()
     }
 
     Section 'Find routes online'

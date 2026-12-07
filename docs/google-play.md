@@ -96,12 +96,14 @@ bottom of the Trip group page shows what the radio is doing.
 
 ## Data safety
 
-TrailMind has no server. Its data leaves the phone only when it asks the map, weather and routing services for
-what's on screen, and when the user texts their contact. Suggested answers:
+TrailMind has no server. Its data leaves the phone for third-party services, user-selected sharing and
+the optional field-communications preview. The following original service answers need the additional
+preview review described below before uploading a new Play release:
 
 - **Does your app collect or share any of the required user data types?** Yes.
-- **Is all of the user data collected by your app encrypted in transit?** Yes. Every service uses HTTPS, and
-  Android blocks cleartext traffic for this app.
+- **Is all of the user data collected by your app encrypted in transit?** Do not reuse the previous "Yes"
+  without review. Online services use HTTPS and LAN voice/chat use AES-GCM, but the optional Meshtastic
+  TCP client API is an unencrypted local socket; Android's HTTP cleartext policy does not secure raw TCP.
 - **Do you provide a way for users to request that their data is deleted?** Yes. Users delete routes, hikes and
   settings in the app, or uninstall it. The developer holds no copy.
 
@@ -141,7 +143,27 @@ Review the precise-location and search-history Data safety answers for this opti
 Play release; it is not covered by the Bluetooth end-to-end encryption exemption. GNSS satellite reports
 stay on-device. Japan/GSI requests have been removed. Bulk deletion affects local records, not Strava copies.
 
+**December 2026 preview:** review audio/voice, messages and precise-location answers for explicit LAN
+PTT/chat and Meshtastic broadcasts. Received replay is held in memory (10 minutes/40 clips/8 MiB),
+not uploaded to a TrailMind service. Default/public radio channel keys are not private; custom keys
+do not establish an end-to-end privacy exemption, and radio gateways can forward traffic. The
+optional radio connection over Wi-Fi (TCP port 4403) is unencrypted on the local network, unlike the
+Bluetooth link. Review the user-initiated-transfer exceptions against the actual flows rather than inheriting the
+Bluetooth group exemption. Complete two-phone/radio/accessory testing before a public release.
+
 ## Permission declarations
+
+### Microphone and communication audio (preview)
+
+`RECORD_AUDIO` is requested only when the user enables an audio session. Capture starts only on an
+on-screen PTT press and stops on release/cancel, page loss, the app leaving the screen, route/peer
+loss, disconnect or the 30-second limit. Because the microphone never opens while TrailMind is in the
+background, `CommsService` does not declare the `microphone` foreground-service type and the app does
+not request `FOREGROUND_SERVICE_MICROPHONE`. Adding headset-button or locked-screen PTT later would
+need that type and a new declaration. `MODIFY_AUDIO_SETTINGS` selects an explicit Android
+communication device. The microphone is not opened to listen. Document denied-permission behavior
+and include a two-phone demonstration in the next submission; an emulator packet test is not an
+acoustic reliability test.
 
 ### SMS (`SEND_SMS`)
 
@@ -189,6 +211,7 @@ Declare each type with a short description and a video link (an unlisted YouTube
 | `WatchLinkService` | connectedDevice | Keeps the Bluetooth link to the user's own paired watch, turned on in *Settings > Watch companion*. |
 | `WatchLinkService` | location | Sends the phone's position to the watch for its navigation dial and map while the phone is in a pocket. |
 | Watch app `LinkService` | connectedDevice | Keeps the watch's link to the phone while the watch screen is off, shown as an ongoing activity. |
+| `CommsService` | mediaPlayback | Only after the user explicitly enables the LAN audio session: keeps incoming LAN voice playing on the selected communication device with the screen off, with bounded local replay. Device loss mutes playback. The microphone is used only for on-screen PTT, so no microphone type is declared. Disconnect in the app or notification stops the session. No server or LoRa audio. |
 
 The watch link's location use outside a recording is the one most likely to be questioned. Say that the user
 turns it on and that the watch has no GPS link of its own in TrailMind.
@@ -306,7 +329,10 @@ store listing.
 ## 6. Release path
 
 1. **Internal testing:** upload both bundles, install from the Play link on your own phone and watch, and read
-   the pre-launch report.
+   the pre-launch report. This updates a Play install in place and keeps its data. Internal app sharing does not:
+   Google re-signs those builds with a separate test certificate, so they can't install over the Play app without
+   an uninstall. To try a build before uploading, use the side-by-side debug build in
+   [field-navigation-comms.md](field-navigation-comms.md#testing-on-a-phone-that-has-the-google-play-app).
 2. **Closed testing:** invite at least 12 testers (for example by Google Group), who must stay opted in for 14
    days in a row. The count and days only matter for new personal accounts.
 3. **Production:** apply for production access from the Dashboard, then roll out gradually, for example to 20%

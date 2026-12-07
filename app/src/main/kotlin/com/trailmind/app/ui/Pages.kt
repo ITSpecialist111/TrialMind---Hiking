@@ -623,6 +623,10 @@ class RouteDetailPage(host: MainActivity, private val routeId: Long) : Page(host
                 }
             })
             addView(lidarCard(d))
+            addView(ui.button("View route in 3D", R.drawable.ic_map, Ui.B.TONAL) {
+                val centre = d.points.firstOrNull()?.latLon()
+                if (centre != null) host.push(TerrainPage(host, d.points, centre))
+            })
             addView(ui.actionRow {
                 if (following) addView(ui.button("Stop following", R.drawable.ic_close, Ui.B.TONAL) { app.nav.stopFollowing() }, ui.lp(0, weight = 1f))
                 else addView(ui.button("Follow route", R.drawable.ic_navigation) {
